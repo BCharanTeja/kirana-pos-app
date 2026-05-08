@@ -1,0 +1,475 @@
+* {
+
+  margin: 0;
+
+  padding: 0;
+
+  box-sizing: border-box;
+
+  font-family:
+    Arial,
+    sans-serif;
+}
+
+body {
+
+  background-color:
+    #f3f4f6;
+
+  color:
+    #111827;
+}
+
+/* PAGE */
+
+.page {
+
+  max-width: 430px;
+
+  margin: auto;
+
+  padding: 16px;
+
+  padding-bottom: 100px;
+}
+
+/* HEADINGS */
+
+h1 {
+
+  font-size: 28px;
+
+  margin-bottom: 20px;
+
+  font-weight: bold;
+}
+
+h2 {
+
+  font-size: 24px;
+}
+
+h3 {
+
+  font-size: 18px;
+}
+
+/* INPUTS */
+
+input,
+select {
+
+  width: 100%;
+
+  padding: 12px;
+
+  margin-top: 10px;
+
+  border-radius: 12px;
+
+  border:
+    1px solid #d1d5db;
+
+  background-color: white;
+
+  font-size: 16px;
+
+  outline: none;
+}
+
+input:focus {
+
+  border:
+    1px solid #2563eb;
+}
+
+/* BUTTONS */
+
+button {
+
+  width: 100%;
+
+  padding: 12px;
+
+  margin-top: 12px;
+
+  border: none;
+
+  border-radius: 12px;
+
+  background-color:
+    #2563eb;
+
+  color: white;
+
+  font-size: 16px;
+
+  font-weight: bold;
+
+  cursor: pointer;
+
+  transition: 0.2s;
+}
+
+button:hover {
+
+  opacity: 0.9;
+}
+
+/* SPECIAL BUTTONS */
+
+.delete-btn {
+
+  background-color:
+    #dc2626;
+}
+
+.complete-btn {
+
+  background-color:
+    #2563eb;
+}
+
+.whatsapp-btn {
+
+  background-color:
+    #16a34a;
+}
+
+.pdf-btn {
+
+  background-color:
+    #dc2626;
+}
+
+.logout-btn {
+
+  background-color:
+    #dc2626;
+}
+
+/* NAVBAR */
+
+.bottom-navbar {
+
+  position: fixed;
+
+  bottom: 0;
+
+  left: 0;
+
+  width: 100%;
+
+  background-color: white;
+
+  display: flex;
+
+  justify-content: space-around;
+
+  padding: 10px 0;
+
+  border-top:
+    1px solid #e5e7eb;
+
+  z-index: 1000;
+
+  box-shadow:
+
+    0 -2px 10px
+    rgba(0,0,0,0.05);
+}
+
+.bottom-navbar a {
+
+  flex: 1;
+
+  text-decoration: none;
+}
+
+.bottom-navbar button {
+
+  background: none;
+
+  color:
+    #6b7280;
+
+  border: none;
+
+  width: 100%;
+
+  font-size: 14px;
+
+  padding: 5px;
+}
+
+.active-nav {
+
+  color:
+    #2563eb !important;
+
+  font-weight: bold;
+}
+
+/* CARDS */
+
+.dashboard-card,
+.history-card,
+.chart-card,
+.profile-card,
+.recent-bill-card,
+.receipt-box,
+.product-list-section,
+.billing-section,
+.product-box,
+.table-section,
+.summary-card {
+
+  background-color: white;
+
+  border-radius: 16px;
+
+  padding: 16px;
+
+  margin-top: 15px;
+
+  box-shadow:
+
+    0 4px 10px
+    rgba(0,0,0,0.05);
+}
+
+/* DASHBOARD */
+
+.welcome-card {
+
+  background:
+    linear-gradient(
+      135deg,
+      #2563eb,
+      #1d4ed8
+    );
+
+  color: white;
+
+  padding: 20px;
+
+  border-radius: 18px;
+
+  margin-bottom: 20px;
+}
+
+.dashboard-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, 1fr);
+
+  gap: 15px;
+
+  margin-bottom: 20px;
+}
+
+.dashboard-card {
+
+  text-align: center;
+}
+
+.dashboard-actions {
+
+  display: grid;
+
+  gap: 15px;
+}
+
+.dashboard-actions button {
+
+  height: 70px;
+
+  font-size: 18px;
+}
+
+/* PRODUCTS */
+
+.product-row {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content:
+    space-between;
+
+  gap: 10px;
+
+  margin-top: 12px;
+}
+
+.product-row input {
+
+  width: 90px;
+}
+
+/* HISTORY */
+
+.history-item {
+
+  margin-top: 8px;
+
+  font-size: 15px;
+}
+
+.recent-bills {
+
+  margin-top: 25px;
+}
+
+.recent-bill-card {
+
+  display: flex;
+
+  justify-content:
+    space-between;
+
+  align-items: center;
+}
+
+/* SUMMARY */
+
+.summary-card {
+
+  text-align: center;
+}
+
+.summary-card h3 {
+
+  font-size: 32px;
+
+  color:
+    #16a34a;
+
+  margin-top: 10px;
+}
+
+/* PROFILE */
+
+.profile-form {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 12px;
+}
+
+/* SEARCH SUGGESTIONS */
+
+.suggestions {
+
+  background-color: white;
+
+  border-radius: 12px;
+
+  margin-top: 5px;
+
+  overflow: hidden;
+
+  box-shadow:
+
+    0 4px 10px
+    rgba(0,0,0,0.05);
+}
+
+.suggestion-item {
+
+  padding: 12px;
+
+  border-bottom:
+    1px solid #f3f4f6;
+
+  cursor: pointer;
+}
+
+.suggestion-item:hover {
+
+  background-color:
+    #eff6ff;
+}
+
+/* TABLE */
+
+table {
+
+  width: 100%;
+
+  border-collapse: collapse;
+}
+
+th {
+
+  background-color:
+    #2563eb;
+
+  color: white;
+
+  padding: 10px;
+}
+
+td {
+
+  text-align: center;
+
+  padding: 10px;
+
+  border-bottom:
+    1px solid #e5e7eb;
+}
+
+/* CHART */
+
+.chart-card {
+
+  margin-top: 20px;
+}
+
+/* PRINT */
+
+@media print {
+
+  body {
+
+    background-color: white;
+  }
+
+  .bottom-navbar,
+  .billing-section,
+  .delete-btn,
+  .print-btn,
+  .whatsapp-btn,
+  .pdf-btn,
+  .complete-btn,
+  .suggestions {
+
+    display: none;
+  }
+
+  .table-section {
+
+    margin: 0;
+
+    padding: 0;
+
+    box-shadow: none;
+
+    border: none;
+  }
+
+  th {
+
+    background-color:
+      black !important;
+
+    color:
+      white !important;
+  }
+}
