@@ -3,9 +3,18 @@ import {
   useState,
   useRef
 } from "react"
-import Navbar from "../components/Navbar"
-import html2canvas from "html2canvas"
-import jsPDF from "jspdf"
+import { toast }
+from "react-toastify"
+
+import Navbar
+from "../components/Navbar"
+
+import html2canvas
+from "html2canvas"
+
+import jsPDF
+from "jspdf"
+
 import {
 
   addBillToDB,
@@ -13,8 +22,9 @@ import {
 
 } from "../firebase/firebase"
 
-import { StoreContext }
-from "../context/StoreContext"
+import {
+  StoreContext
+} from "../context/StoreContext"
 
 import ReceiptSection
 from "../components/ReceiptSection"
@@ -24,7 +34,9 @@ function BillingPage() {
   const {
 
     products,
-currentUser,
+
+    currentUser,
+
     billItems,
     setBillItems,
 
@@ -33,21 +45,34 @@ currentUser,
 
   } = useContext(StoreContext)
 
-  const [selectedItem, setSelectedItem] =
+  // STATES
+
+  const [selectedItem,
+    setSelectedItem] =
     useState("")
 
-  const [price, setPrice] =
+  const [price,
+    setPrice] =
     useState("")
 
-  const [quantity, setQuantity] =
+  const [quantity,
+    setQuantity] =
     useState("")
-const [customerName,
-  setCustomerName] =
-  useState("")
 
-const [customerPlace,
-  setCustomerPlace] =
-  useState("")
+  const [customerName,
+    setCustomerName] =
+    useState("")
+
+  const [customerPlace,
+    setCustomerPlace] =
+    useState("")
+
+  const [loading,
+    setLoading] =
+    useState(false)
+
+  // REFS
+
   const quantityInputRef =
     useRef(null)
 
@@ -61,22 +86,28 @@ const [customerPlace,
 
   const handleSearch = (e) => {
 
-    const value = e.target.value
+    const value =
+      e.target.value
 
     setSelectedItem(value)
 
-    const product = products.find(
+    const product =
+      products.find(
 
-      (item) =>
+        (item) =>
 
-        item.name.toLowerCase() ===
-        value.toLowerCase()
-    )
+          item.name
+            .toLowerCase()
+
+            ===
+
+          value
+            .toLowerCase()
+      )
 
     if (product) {
 
       setPrice(product.price)
-
     }
 
     else {
@@ -85,7 +116,7 @@ const [customerPlace,
     }
   }
 
-  // ADD BILL ITEM
+  // ADD TO BILL
 
   const addToBill = () => {
 
@@ -94,82 +125,96 @@ const [customerPlace,
       !price ||
       !quantity
     ) {
+
+     toast.warning("Enter Complete Details")
+
       return
     }
 
     const product =
+      products.find(
 
-  products.find(
+        (item) =>
 
-    (item) =>
+          item.name ===
+          selectedItem
+      )
 
-      item.name === selectedItem
-  )
+    if (!product) {
+toast.warning("Product not found")
 
-if (!product) {
+      return
+    }
 
-  alert(
-    "Product not found"
-  )
+    // STOCK VALIDATION
 
-  return
-}
+    if (
+      Number(quantity) >
+      product.stock
+    ) {
 
-if (
-  Number(quantity) >
-  product.stock
-) {
+      
+      toast.warning("Insufficient stock")
 
-  alert(
-    "Insufficient stock"
-  )
-
-  return
-}
+      return
+    }
 
     const totalPrice =
+
       Number(price) *
+
       Number(quantity)
 
     const newItem = {
 
-      name: selectedItem,
+      name:
+        selectedItem,
 
-      price: Number(price),
+      price:
+        Number(price),
 
-      quantity: Number(quantity),
+      quantity:
+        Number(quantity),
 
-      total: totalPrice
-
+      total:
+        totalPrice
     }
 
     setBillItems([
+
       ...billItems,
+
       newItem
     ])
+
+    // CLEAR INPUTS
 
     setSelectedItem("")
     setPrice("")
     setQuantity("")
-setTimeout(() => {
 
-  searchInputRef.current.focus()
+    // FOCUS BACK
 
-}, 100)
-    
+    setTimeout(() => {
+
+      searchInputRef.current.focus()
+
+    }, 100)
   }
 
-  // DELETE BILL ITEM
+  // DELETE ITEM
 
   const deleteItem =
     (indexToDelete) => {
 
       const updatedItems =
+
         billItems.filter(
 
           (_, index) =>
 
-            index !== indexToDelete
+            index !==
+            indexToDelete
         )
 
       setBillItems(updatedItems)
@@ -178,6 +223,7 @@ setTimeout(() => {
   // GRAND TOTAL
 
   const grandTotal =
+
     billItems.reduce(
 
       (total, item) =>
@@ -189,232 +235,249 @@ setTimeout(() => {
 
   // COMPLETE BILL
 
-  const completeBill =async () => {
+  const completeBill =
+    async () => {
 
-    if (
-      billItems.length === 0
-    ) {
+      // PREVENT MULTIPLE CLICKS
 
-      alert(
-        "No items in bill"
-      )
+      if (loading) return
 
-      return
+      if (
+        billItems.length === 0
+      ) {
+
+        toast.warning("No Iteams in the Bill")
+        return
+      }
+
+      setLoading(true)
+
+      try {
+
+        const newBill = {
+
+          id: Date.now(),
+
+          customerName,
+
+          customerPlace,
+
+          date:
+            new Date()
+              .toLocaleString(),
+
+          items:
+            billItems,
+
+          total:
+            grandTotal
+        }
+
+        // SAVE BILL
+
+        await addBillToDB(
+
+          newBill,
+
+          currentUser.mobile
+        )
+
+        // REDUCE STOCK
+
+        for (const item of billItems) {
+
+          const product =
+            products.find(
+
+              (p) =>
+
+                p.name ===
+                item.name
+            )
+
+          if (product) {
+
+            await reduceStockInDB(
+
+              product.id,
+
+              item.quantity,
+
+              product.stock
+            )
+          }
+        }
+
+        // UPDATE LOCAL STATE
+
+        setBillHistory([
+
+          newBill,
+
+          ...billHistory
+        ])
+
+        // CLEAR BILL
+
+        setBillItems([])
+
+        setCustomerName("")
+        setCustomerPlace("")
+
+        toast.success("Bill Saved")
+      }
+
+      catch (error) {
+
+        console.log(error)
+
+       toast.error("Failed to save Bill")
+      }
+
+      finally {
+
+        setLoading(false)
+      }
     }
-
-    const newBill = {
-
-      id: Date.now(),
-
-      customerName,
-
-      customerPlace,
-
-      date:
-        new Date()
-          .toLocaleString(),
-
-      items: billItems,
-
-      total: grandTotal
-    }
-
-    // SAVE ONLINE
-
-    await addBillToDB(
-
-      newBill,
-
-      currentUser.mobile
-    )
-
-    // UPDATE LOCAL STATE
-
-    setBillHistory([
-
-      newBill,
-
-      ...billHistory
-    ])
-
-    // CLEAR BILL
-
-    setBillItems([])
-
-    setCustomerName("")
-    setCustomerPlace("")
-
-    for (const item of billItems) {
-
-  const product =
-    products.find(
-
-      (p) =>
-
-        p.name === item.name
-    )
-
-  if (product) {
-
-    await reduceStockInDB(
-
-      product.id,
-
-      item.quantity,
-
-      product.stock
-    )
-  }
-}
-
-    alert(
-      "Bill Saved"
-    )
-  }
 
   // SHARE RECEIPT
 
-  const sendWhatsApp = async () => {
+  const sendWhatsApp =
+    async () => {
 
-    try {
+      try {
 
-      const canvas =
-        await html2canvas(
-          receiptRef.current
-        )
+        const canvas =
 
-      canvas.toBlob(async (blob) => {
+          await html2canvas(
 
-        const file = new File(
-          [blob],
-          "receipt.png",
+            receiptRef.current
+          )
 
-          {
-            type: "image/png"
+        canvas.toBlob(
+
+          async (blob) => {
+
+            const file =
+              new File(
+
+                [blob],
+
+                "receipt.png",
+
+                {
+                  type:
+                    "image/png"
+                }
+              )
+
+            if (
+              navigator.share
+            ) {
+
+              await navigator.share({
+
+                title:
+                  "Kirana Receipt",
+
+                files:
+                  [file]
+              })
+            }
+
+            else {
+
+             toast.warning( "Sharing not supported")
+            }
           }
         )
 
-        if (navigator.share) {
+      }
 
-          await navigator.share({
+      catch (error) {
 
-            title: "Kirana Receipt",
+        console.log(error)
+      }
+    }
 
-            files: [file]
+  // DOWNLOAD PDF
 
-          })
+  const downloadPDF =
+    async () => {
 
-        }
+      try {
 
-        else {
+        const canvas =
 
-          alert(
-            "Sharing not supported"
+          await html2canvas(
+
+            receiptRef.current
           )
 
-        }
+        const imgData =
 
-      })
+          canvas.toDataURL(
+            "image/png"
+          )
 
+        const pdf =
+          new jsPDF()
+
+        const imgWidth =
+          190
+
+        const imgHeight =
+
+          canvas.height *
+          imgWidth /
+
+          canvas.width
+
+        pdf.addImage(
+
+          imgData,
+
+          "PNG",
+
+          10,
+
+          10,
+
+          imgWidth,
+
+          imgHeight
+        )
+
+        pdf.save(
+          "bill.pdf"
+        )
+
+      }
+
+      catch (error) {
+
+        console.log(error)
+
+       
+        toast.warning( "PDF download failed")
+      }
     }
 
-    catch (error) {
-
-      console.log(error)
-
-    }
-
-  }
-const downloadPDF =
-  async () => {
-
-    const canvas =
-
-      await html2canvas(
-
-        receiptRef.current
-      )
-
-    const imgData =
-      canvas.toDataURL(
-        "image/png"
-      )
-
-    const pdf =
-      new jsPDF()
-
-    const imgWidth = 190
-
-    const pageHeight = 295
-
-    const imgHeight =
-
-      canvas.height *
-      imgWidth /
-
-      canvas.width
-
-    let heightLeft =
-      imgHeight
-
-    let position = 0
-
-    pdf.addImage(
-
-      imgData,
-
-      "PNG",
-
-      10,
-
-      position,
-
-      imgWidth,
-
-      imgHeight
-    )
-
-    heightLeft -= pageHeight
-
-    while (heightLeft >= 0) {
-
-      position =
-        heightLeft -
-        imgHeight
-
-      pdf.addPage()
-
-      pdf.addImage(
-
-        imgData,
-
-        "PNG",
-
-        10,
-
-        position,
-
-        imgWidth,
-
-        imgHeight
-      )
-
-      heightLeft -= pageHeight
-    }
-
-    pdf.save(
-      "bill.pdf"
-    )
-  }
   return (
 
     <div className="page">
-<Navbar />
-      <h1>New Bill</h1>
 
-      {/* SEARCH */}
+      <Navbar />
+
+      <h1>
+        New Bill
+      </h1>
+
+      {/* BILLING */}
 
       <div className="billing-section">
+
+        {/* SEARCH */}
 
         <input
           type="text"
@@ -443,6 +506,7 @@ const downloadPDF =
                   .toLowerCase()
 
                   .includes(
+
                     selectedItem
                       .toLowerCase()
                   )
@@ -458,26 +522,27 @@ const downloadPDF =
 
                   onClick={() => {
 
-                    
+                    setSelectedItem(
+                      product.name
+                    )
+
                     setPrice(
                       product.price
                     )
+
                     setTimeout(() => {
 
-  quantityInputRef.current.focus()
+                      quantityInputRef
+                        .current
+                        .focus()
 
-}, 100)
-setSelectedItem(product.name)
-
-                 
-
+                    }, 100)
                   }}
                 >
 
                   {product.name}
 
                 </div>
-
               ))
           }
 
@@ -487,10 +552,33 @@ setSelectedItem(product.name)
 
         <input
           type="number"
+
           placeholder="Price"
+
           value={price}
+
           readOnly
         />
+
+        {/* STOCK */}
+
+        <p>
+
+          Available Stock:
+
+          {" "}
+
+          {
+            products.find(
+
+              (item) =>
+
+                item.name ===
+                selectedItem
+            )?.stock || 0
+          }
+
+        </p>
 
         {/* QUANTITY */}
 
@@ -504,93 +592,139 @@ setSelectedItem(product.name)
           value={quantity}
 
           onChange={(e) =>
-            setQuantity(e.target.value)
+
+            setQuantity(
+              e.target.value
+            )
           }
 
           onKeyDown={(e) => {
 
-  if (e.key === "Enter") {
+            if (
+              e.key === "Enter"
+            ) {
 
-    addToBill()
-
-  }
-
-}}
+              addToBill()
+            }
+          }}
         />
-<input
-  type="text"
-  placeholder="Customer Name"
 
-  value={customerName}
+        {/* CUSTOMER */}
 
-  onChange={(e) =>
-    setCustomerName(
-      e.target.value
-    )
-  }
-/>
+        <input
+          type="text"
 
-<input
-  type="text"
-  placeholder="Customer Place"
+          placeholder="Customer Name"
 
-  value={customerPlace}
+          value={customerName}
 
-  onChange={(e) =>
-    setCustomerPlace(
-      e.target.value
-    )
-  }
-/>
-        <button onClick={addToBill}>
+          onChange={(e) =>
+
+            setCustomerName(
+              e.target.value
+            )
+          }
+        />
+
+        <input
+          type="text"
+
+          placeholder="Customer Place"
+
+          value={customerPlace}
+
+          onChange={(e) =>
+
+            setCustomerPlace(
+              e.target.value
+            )
+          }
+        />
+
+        {/* ADD BUTTON */}
+
+        <button
+          onClick={addToBill}
+        >
           Add To Bill
         </button>
 
       </div>
 
-      {/* SHARE */}
+      {/* ACTIONS */}
 
       <button
+
         className="whatsapp-btn"
+
         onClick={sendWhatsApp}
       >
         Share Receipt
       </button>
-<button
-  className="pdf-btn"
-
-  onClick={downloadPDF}
->
-
-  Download PDF
-
-</button>
-      {/* COMPLETE */}
 
       <button
+
+        className="pdf-btn"
+
+        onClick={downloadPDF}
+      >
+        Download PDF
+      </button>
+
+      <button
+
+        disabled={loading}
+
         className="complete-btn"
+
         onClick={completeBill}
       >
-        Complete Bill
+
+        {
+          loading
+
+            ? "Saving Bill..."
+
+            : "Complete Bill"
+        }
+
       </button>
 
       {/* RECEIPT */}
 
       <ReceiptSection
-customerName={customerName}
-customerPlace={customerPlace}
-        billItems={billItems}
-currentUser={currentUser}
-        grandTotal={grandTotal}
 
-        deleteItem={deleteItem}
+        customerName={
+          customerName
+        }
 
-        receiptRef={receiptRef}
+        customerPlace={
+          customerPlace
+        }
+
+        billItems={
+          billItems
+        }
+
+        currentUser={
+          currentUser
+        }
+
+        grandTotal={
+          grandTotal
+        }
+
+        deleteItem={
+          deleteItem
+        }
+
+        receiptRef={
+          receiptRef
+        }
 
       />
 
     </div>
-
   )
 }
 

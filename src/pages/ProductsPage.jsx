@@ -7,6 +7,9 @@ import {
 import Navbar
 from "../components/Navbar"
 
+import { toast }
+from "react-toastify"
+
 import {
   StoreContext
 } from "../context/StoreContext"
@@ -17,6 +20,7 @@ import {
   subscribeProducts,
 
   deleteProductFromDB,
+  updateProductStockInDB,
   updateProductPriceInDB
 
 } from "../firebase/firebase"
@@ -41,10 +45,12 @@ function ProductsPage() {
   const [productPrice,
     setProductPrice] =
     useState("")
-const [productStock,
-  setProductStock] =
-  useState("")
-  // REALTIME PRODUCT LISTENER
+
+  const [productStock,
+    setProductStock] =
+    useState("")
+
+  // REALTIME PRODUCTS
 
   useEffect(() => {
 
@@ -66,7 +72,7 @@ const [productStock,
 
   }, [currentUser])
 
-  // ADD / UPDATE PRODUCT
+  // ADD PRODUCT
 
   const addProduct =
     async () => {
@@ -74,21 +80,26 @@ const [productStock,
       // VALIDATION
 
       if (
+
         !productName.trim() ||
-       !productPrice ||
-!productStock
+
+        !productPrice ||
+
+        !productStock
+
       ) {
 
-        alert(
+        toast.warning(
           "Enter product details"
         )
 
         return
       }
 
-      // CHECK DUPLICATE PRODUCT
+      // CHECK DUPLICATE
 
       const existingProduct =
+
         products.find(
 
           (item) =>
@@ -103,7 +114,7 @@ const [productStock,
               .toLowerCase()
         )
 
-      // UPDATE EXISTING PRODUCT PRICE
+      // UPDATE EXISTING PRODUCT
 
       if (existingProduct) {
 
@@ -114,12 +125,19 @@ const [productStock,
           productPrice
         )
 
-        alert(
-          "Price Updated"
+        await updateProductStockInDB(
+
+          existingProduct.id,
+
+          productStock
+        )
+
+        toast.success(
+          "Product Updated"
         )
       }
 
-      // ADD NEW PRODUCT
+      // NEW PRODUCT
 
       else {
 
@@ -128,11 +146,11 @@ const [productStock,
           name:
             productName.trim(),
 
-         price:
-  Number(productPrice),
+          price:
+            Number(productPrice),
 
-stock:
-  Number(productStock)
+          stock:
+            Number(productStock)
         }
 
         await addProductToDB(
@@ -142,7 +160,7 @@ stock:
           currentUser.mobile
         )
 
-        alert(
+        toast.success(
           "Product Added"
         )
       }
@@ -160,6 +178,7 @@ stock:
     async (productId) => {
 
       const confirmDelete =
+
         window.confirm(
           "Delete this product?"
         )
@@ -169,9 +188,13 @@ stock:
       await deleteProductFromDB(
         productId
       )
+
+      toast.success(
+        "Product Deleted"
+      )
     }
 
-  // UPDATE PRICE LIVE
+  // UPDATE PRICE
 
   const updateProductPrice =
     async (
@@ -186,6 +209,24 @@ stock:
         productId,
 
         newPrice
+      )
+    }
+
+  // UPDATE STOCK
+
+  const updateProductStock =
+    async (
+      productId,
+      newStock
+    ) => {
+
+      if (newStock === "") return
+
+      await updateProductStockInDB(
+
+        productId,
+
+        newStock
       )
     }
 
@@ -205,6 +246,7 @@ stock:
 
         <input
           type="text"
+
           placeholder="Product Name"
 
           value={productName}
@@ -217,21 +259,9 @@ stock:
           }
         />
 
-<input
-  type="number"
-  placeholder="Stock Quantity"
-
-  value={productStock}
-
-  onChange={(e) =>
-
-    setProductStock(
-      e.target.value
-    )
-  }
-/>
         <input
           type="number"
+
           placeholder="Price"
 
           value={productPrice}
@@ -239,6 +269,21 @@ stock:
           onChange={(e) =>
 
             setProductPrice(
+              e.target.value
+            )
+          }
+        />
+
+        <input
+          type="number"
+
+          placeholder="Stock"
+
+          value={productStock}
+
+          onChange={(e) =>
+
+            setProductStock(
               e.target.value
             )
           }
@@ -283,29 +328,33 @@ stock:
                       className="product-row"
                     >
 
-                     <div>
+                      {/* PRODUCT INFO */}
 
-  <strong>
-    {product.name}
-  </strong>
+                      <div>
 
-  <p>
+                        <strong>
+                          {product.name}
+                        </strong>
 
-    Stock:
+                        <p>
 
-    {" "}
+                          Stock:
 
-    {product.stock}
+                          {" "}
 
-    {
-      product.stock <= 5 &&
+                          {product.stock}
 
-      " ⚠️ Low Stock"
-    }
+                          {
+                            product.stock <= 5 &&
 
-  </p>
+                            " ⚠️ Low Stock"
+                          }
 
-</div>
+                        </p>
+
+                      </div>
+
+                      {/* PRICE */}
 
                       <input
                         type="number"
@@ -322,6 +371,28 @@ stock:
                           )
                         }
                       />
+
+                      {/* STOCK */}
+
+                      <input
+                        type="number"
+
+                        value={
+                          product.stock || 0
+                        }
+
+                        onChange={(e) =>
+
+                          updateProductStock(
+
+                            product.id,
+
+                            e.target.value
+                          )
+                        }
+                      />
+
+                      {/* DELETE */}
 
                       <button
 
@@ -347,7 +418,6 @@ stock:
       </div>
 
     </div>
-
   )
 }
 

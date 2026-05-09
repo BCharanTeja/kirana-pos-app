@@ -14,6 +14,7 @@ import {
 import {
   useNavigate
 } from "react-router-dom"
+import { toast } from "react-toastify"
 
 function Login() {
 
@@ -78,6 +79,10 @@ useEffect(() => {
     const [confirmationResult,
   setConfirmationResult] =
   useState(null)
+
+  const [otpLoading,
+  setOtpLoading] =
+  useState(false)
   // MOBILE INPUT HANDLER
 
   const handleMobileChange = (
@@ -100,37 +105,50 @@ useEffect(() => {
 
   // SEND OTP
 
- const sendOtp = async () => {
+ 
+    const sendOtp = async () => {
+
+  // PREVENT MULTIPLE CLICKS
+
+  if (otpLoading) return
+
+  // MOBILE VALIDATION
 
   if (
     signupMobile.length !== 10
   ) {
 
-    alert(
-      "Enter valid mobile number"
+    toast.warning(
+      "Enter Valid Mobile Number"
     )
 
     return
   }
 
+  setOtpLoading(true)
+
   try {
 
     // CREATE RECAPTCHA
 
-    window.recaptchaVerifier =
+    if (!window.recaptchaVerifier) {
 
-      new RecaptchaVerifier(
+  window.recaptchaVerifier =
 
-        auth,
+    new RecaptchaVerifier(
 
-        "recaptcha-container",
+      auth,
 
-        {
-          size: "invisible"
-        }
-      )
+      "recaptcha-container",
+
+      {
+        size: "invisible"
+      }
+    )
+}
 
     const appVerifier =
+
       window.recaptchaVerifier
 
     // INDIA FORMAT
@@ -153,7 +171,7 @@ useEffect(() => {
 
     setConfirmationResult(result)
 
-    alert(
+    toast.success(
       "OTP Sent Successfully"
     )
 
@@ -163,15 +181,19 @@ useEffect(() => {
 
     console.log(error)
 
-alert(error.message)
+    toast.error(
 
-    alert(
-      "Failed to send OTP"
-    )
+  error.message) 
+toast.error(
+  "Failed to Send OTP")
+
+  }
+
+  finally {
+
+    setOtpLoading(false)
   }
 }
-
-    
 
     
   
@@ -194,7 +216,7 @@ alert(error.message)
 
     ) {
 
-      alert(
+      toast.warning(
         "Fill all fields"
       )
 
@@ -207,7 +229,7 @@ alert(error.message)
       shopName.trim().length < 3
     ) {
 
-      alert(
+      toast.warning(
         "Shop name must be minimum 3 letters"
       )
 
@@ -224,7 +246,7 @@ alert(error.message)
       !emailRegex.test(email)
     ) {
 
-      alert(
+      toast.error(
         "Enter valid email"
       )
 
@@ -237,7 +259,7 @@ alert(error.message)
       address.trim().length < 5
     ) {
 
-      alert(
+      toast.error(
         "Enter proper address"
       )
 
@@ -250,7 +272,7 @@ alert(error.message)
       signupMobile.length !== 10
     ) {
 
-      alert(
+      toast.error(
         "Mobile number must be exactly 10 digits"
       )
 
@@ -263,7 +285,7 @@ alert(error.message)
       signupPassword.length < 6
     ) {
 
-      alert(
+      toast.error(
         "Password must be minimum 6 characters"
       )
 
@@ -277,7 +299,7 @@ alert(error.message)
       confirmPassword
     ) {
 
-      alert(
+      toast.error(
         "Passwords do not match"
       )
 
@@ -288,7 +310,7 @@ alert(error.message)
 
     if (!confirmationResult) {
 
-  alert(
+  toast.error(
     "Please send OTP first"
   )
 
@@ -305,7 +327,7 @@ try {
 
 catch {
 
-  alert("Invalid OTP")
+  toast.error("Invalid OTP")
 
   return
 }
@@ -329,7 +351,7 @@ catch {
 
     if (userExists) {
 
-      alert(
+      toast.warning(
         "Mobile number already registered"
       )
 
@@ -378,7 +400,7 @@ catch {
       JSON.stringify(updatedUsers)
     )
 
-    alert(
+    toast.success(
       "Account created successfully"
     )
 
@@ -398,69 +420,101 @@ catch {
 
   // LOGIN
 
-  const handleLogin = () => {
+ const handleLogin = () => {
 
-    if (
-      mobile.length !== 10
-    ) {
+  // MOBILE VALIDATION
 
-      alert(
-        "Enter valid mobile number"
-      )
+  if (
+    mobile.length !== 10
+  ) {
 
-      return
-    }
-
-    if (!password) {
-
-      alert(
-        "Enter password"
-      )
-
-      return
-    }
-
-    const users =
-
-      JSON.parse(
-        localStorage.getItem("users")
-      ) || []
-
-    const matchedUser =
-      users.find(
-
-        (user) =>
-
-          user.mobile === mobile &&
-
-          user.password === password
-      )
-
-    if (!matchedUser) {
-
-      alert(
-        "Wrong mobile or password"
-      )
-
-      return
-    }
-
-    // SAVE CURRENT USER
-
-    localStorage.setItem(
-
-      "currentUser",
-
-      JSON.stringify(matchedUser)
+    toast.error(
+      "Enter valid mobile number"
     )
 
-    // CLEAR LOGIN FIELDS
-
-    setMobile("")
-    setPassword("")
-
-    navigate("/dashboard")
+    return
   }
+
+  // PASSWORD VALIDATION
+
+  if (!password) {
+
+    toast.warning(
+      "Enter password"
+    )
+
+    return
+  }
+
+  // GET USERS
+
+  const users =
+
+    JSON.parse(
+      localStorage.getItem(
+        "users"
+      )
+    ) || []
+
+  // CHECK MOBILE EXISTS
+
+  const existingUser =
+    users.find(
+
+      (user) =>
+
+        user.mobile === mobile
+    )
+
+  // NEW USER
+
+  if (!existingUser) {
+
+    toast.warning(
+
+      "Mobile number not registered. Please create account."
+
+    )
+
+    return
+  }
+
+  // WRONG PASSWORD
+
+  if (
+    existingUser.password !==
+    password
+  ) {
+
+    toast.error(
+      "Wrong password"
+    )
+
+    return
+  }
+
+  // LOGIN SUCCESS
+
+  localStorage.setItem(
+
+    "currentUser",
+
+    JSON.stringify(
+      existingUser
+    )
+  )
+
+  toast.success(
+    "Login Successful"
+  )
+
+  // CLEAR FIELDS
+
+  setMobile("")
+  setPassword("")
+
+  navigate("/dashboard")
+}
 
   return (
 
@@ -541,10 +595,49 @@ catch {
                 />
 
                 <button
-                  onClick={sendOtp}
-                >
-                  Send OTP
-                </button>
+
+  onClick={sendOtp}
+
+  disabled={otpLoading}
+
+  style={{
+
+    backgroundColor:
+
+      otpLoading
+
+        ? "#9ca3af"
+
+        : "#16a34a",
+
+    cursor:
+
+      otpLoading
+
+        ? "not-allowed"
+
+        : "pointer",
+
+    opacity:
+
+      otpLoading
+
+        ? 0.8
+
+        : 1
+  }}
+>
+
+  {
+
+    otpLoading
+
+      ? "Sending OTP..."
+
+      : "Send OTP"
+  }
+
+</button>
 
                 <input
                   type="text"

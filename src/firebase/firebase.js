@@ -249,7 +249,38 @@ export const updateProductPriceInDB =
       console.log(error)
     }
   }
+export const updateProductStockInDB =
+  async (
 
+    productId,
+
+    newStock
+
+  ) => {
+
+    try {
+
+      await updateDoc(
+
+        doc(
+          db,
+          "products",
+          productId
+        ),
+
+        {
+          stock:
+            Number(newStock)
+        }
+      )
+
+    }
+
+    catch (error) {
+
+      console.log(error)
+    }
+  }
 // REDUCE STOCK
 
 export const reduceStockInDB =
