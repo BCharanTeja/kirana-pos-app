@@ -7,14 +7,18 @@ import {
 import Navbar
 from "../components/Navbar"
 
+import html2canvas
+from "html2canvas"
+
+import jsPDF
+from "jspdf"
+
 import {
   StoreContext
 } from "../context/StoreContext"
 
 import {
-
-subscribeBills
-
+  subscribeBills
 } from "../firebase/firebase"
 
 function HistoryPage() {
@@ -34,32 +38,181 @@ function HistoryPage() {
     setSearch] =
     useState("")
 
-  // LOAD BILLS
-
-
-  // FETCH ONLINE BILLS
+  // FETCH REALTIME BILLS
 
   useEffect(() => {
 
-  if (!currentUser) return
+    if (!currentUser) return
 
-  const unsubscribe =
+    const unsubscribe =
 
-    subscribeBills(
+      subscribeBills(
 
-      currentUser.mobile,
+        currentUser.mobile,
 
-      (bills) => {
+        (bills) => {
 
-        setBillHistory(bills)
+          setBillHistory(bills)
+        }
+      )
+
+    return () => unsubscribe()
+
+  }, [currentUser])
+
+  // SHARE BILL
+
+  const shareBill =
+    async (billId) => {
+
+      try {
+
+        const element =
+
+          document.getElementById(
+            billId
+          )
+
+        const canvas =
+
+          await html2canvas(
+            element
+          )
+
+        canvas.toBlob(
+
+          async (blob) => {
+
+            const file =
+              new File(
+
+                [blob],
+
+                "bill.png",
+
+                {
+                  type:
+                    "image/png"
+                }
+              )
+
+            if (
+              navigator.share
+            ) {
+
+              await navigator.share({
+
+                title:
+                  "Kirana Bill",
+
+                files:
+                  [file]
+              })
+            }
+
+            else {
+
+              alert(
+                "Sharing not supported"
+              )
+            }
+          }
+        )
+
       }
-    )
 
-  return () => unsubscribe()
+      catch (error) {
 
-}, [currentUser])
+        console.log(error)
+      }
+    }
 
-  // FILTER SEARCH
+  // DOWNLOAD PDF
+
+  const downloadBillPDF =
+    async (bill) => {
+
+      try {
+
+        const element =
+
+          document.getElementById(
+            bill.id
+          )
+
+        const canvas =
+
+          await html2canvas(
+            element
+          )
+
+        const imgData =
+
+          canvas.toDataURL(
+            "image/png"
+          )
+
+        const pdf =
+          new jsPDF()
+
+        const imgWidth =
+          190
+
+        const imgHeight =
+
+          canvas.height *
+          imgWidth /
+
+          canvas.width
+
+        pdf.addImage(
+
+          imgData,
+
+          "PNG",
+
+          10,
+
+          10,
+
+          imgWidth,
+
+          imgHeight
+        )
+
+        // CLEAN FILE NAME
+
+        const cleanDate =
+
+          bill.date
+
+            .replaceAll("/", "-")
+
+            .replaceAll(",", "")
+
+            .replaceAll(":", "-")
+
+        const fileName =
+
+          `${
+            bill.customerName ||
+
+            "Customer"
+          }_${
+            cleanDate
+          }_Bill.pdf`
+
+        pdf.save(fileName)
+
+      }
+
+      catch (error) {
+
+        console.log(error)
+      }
+    }
+
+  // SEARCH FILTER
 
   const filteredBills =
 
@@ -116,6 +269,7 @@ function HistoryPage() {
         value={search}
 
         onChange={(e) =>
+
           setSearch(
             e.target.value
           )
@@ -130,8 +284,13 @@ function HistoryPage() {
           ? (
 
               <p>
-               🧾 No Bills Yet
-Start creating bills
+
+                🧾 No Bills Yet
+
+                <br />
+
+                Start creating bills
+
               </p>
 
             )
@@ -142,14 +301,46 @@ Start creating bills
 
                 <div
 
+                  id={bill.id}
+
                   key={bill.id}
 
                   className="history-card"
                 >
 
-                  <h3>
-                    Bill #{bill.id}
-                  </h3>
+                  {/* ACTIONS */}
+
+                  <div
+                    className="history-actions"
+                  >
+
+                    <button
+
+                      onClick={() =>
+
+                        shareBill(
+                          bill.id
+                        )
+                      }
+                    >
+                      Share
+                    </button>
+
+                    <button
+
+                      onClick={() =>
+
+                        downloadBillPDF(
+                          bill
+                        )
+                      }
+                    >
+                      Download
+                    </button>
+
+                  </div>
+
+                  {/* BILL DETAILS */}
 
                   <p>
                     {bill.date}
@@ -189,6 +380,8 @@ Start creating bills
 
                   <hr />
 
+                  {/* ITEMS */}
+
                   {
                     bill.items.map(
 
@@ -196,7 +389,7 @@ Start creating bills
 
                         <div
 
-                         key={`${bill.id}-${index}`}
+                          key={`${bill.id}-${index}`}
 
                           className="history-item"
                         >
@@ -225,7 +418,6 @@ Start creating bills
       }
 
     </div>
-
   )
 }
 
